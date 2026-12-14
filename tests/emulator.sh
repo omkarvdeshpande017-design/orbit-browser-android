@@ -22,7 +22,7 @@ emulator -list-avds | grep -x orbit
 adb start-server
 emulator -avd orbit -no-snapshot -no-window -no-audio -no-boot-anim -no-metrics -gpu swiftshader_indirect -camera-back none -camera-front none > build/emulator.log 2>&1 &
 pid=$!
-trap 'tail -40 build/emulator.log; kill "$pid" 2>/dev/null || true' EXIT
+trap 'tail -5 build/emulator.log; kill "$pid" 2>/dev/null || true' EXIT
 for attempt in {1..75}; do
   kill -0 "$pid" || exit 1
   if adb get-state 2>/dev/null | grep -q device; then break; fi
@@ -34,5 +34,7 @@ adb shell input keyevent 82
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
-adb install build/Orbit-test.apk
+adb install --no-incremental build/Orbit-test.apk
+adb shell wm dismiss-keyguard
+sleep 5
 python3 tests/smoke.py

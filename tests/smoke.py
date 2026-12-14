@@ -38,8 +38,8 @@ def tap(label):
 
 def launch():
     print(adb("shell","am","start","-W","-n",PKG+"/.MainActivity").decode(),flush=True)
-    locate("Orbit")
     locate("Customize")
+    locate("Orbit")
 
 try:
     launch()
@@ -75,5 +75,7 @@ try:
     print("PASS saved bookmark opens after a fresh start",flush=True)
 except Exception:
     snapshot("failure")
-    print(adb("logcat","-d","-t","120","AndroidRuntime:E","chromium:E","*:S").decode(errors="replace"))
+    print(adb("logcat","-b","crash","-d").decode(errors="replace"), flush=True)
+    logs = adb("logcat","-d","ActivityTaskManager:I","AndroidRuntime:E","chromium:E","*:S").decode(errors="replace")
+    print("\n".join(s for s in logs.splitlines() if PKG in s or "AndroidRuntime" in s)[-4000:], flush=True)
     raise

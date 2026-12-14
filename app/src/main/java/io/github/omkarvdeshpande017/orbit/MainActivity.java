@@ -97,7 +97,6 @@ public class MainActivity extends Activity {
                     {"Wikipedia","https://www.wikipedia.org/"},{"Reddit","https://www.reddit.com/"}})
                 addItem("shortcuts",pair[0],pair[1],7,false);
         }
-        WebView.setWebContentsDebuggingEnabled(false);
         root=layout(true); root.setBackgroundColor(Color.WHITE); root.setFocusableInTouchMode(true);
         if (Build.VERSION.SDK_INT>=30) {
             getWindow().setDecorFitsSystemWindows(false);
@@ -106,8 +105,7 @@ public class MainActivity extends Activity {
                 v.setPadding(i.left,i.top,i.right,i.bottom);
                 return WindowInsets.CONSUMED;
             });
-            WindowInsetsController controller=getWindow().getInsetsController();
-            if(controller!=null) controller.setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+
         }
         LinearLayout header=layout(false);
         header.setPadding(dp(10),0,dp(2),0);
@@ -146,6 +144,10 @@ public class MainActivity extends Activity {
                 reload,button(R.drawable.ic_plus,"New tab",()->newTab(""))}) footer.addView(b,wide(52));
         root.addView(footer,FULL,dp(54));
         setContentView(root); root.requestFocus();
+        if(Build.VERSION.SDK_INT>=30) root.post(()->{
+            WindowInsetsController controller=getWindow().getInsetsController();
+            if(controller!=null) controller.setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        });
         newTab("");
     }
 
@@ -264,6 +266,7 @@ public class MainActivity extends Activity {
     @SuppressWarnings("SetJavaScriptEnabled")
     private WebView createPage(final Tab t) {
         WebView page=new WebView(this);
+        WebView.setWebContentsDebuggingEnabled(false);
         WebSettings s=page.getSettings();
         s.setAllowFileAccess(false); s.setAllowContentAccess(false);
         s.setAllowFileAccessFromFileURLs(false); s.setAllowUniversalAccessFromFileURLs(false);
