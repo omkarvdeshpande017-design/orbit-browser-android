@@ -1,0 +1,52 @@
+name: Test Orbit Android
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Test the signed 1.0.0 download instead of a disposable test signature
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', 'README.md', 'RELEASE.md']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Compile and run navigation tests
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" >/dev/null
+          bash build.sh
+      - name: Create a disposable test signature
+        if: ${{ !inputs.release }}
+        run: |
+          keytool -genkeypair -alias ci -keyalg RSA -keystore build/ci.p12 -storepass testonly -dname 'CN=Orbit temporary test' -validity 1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks build/ci.p12 --ks-pass pass:testonly --out build/Orbit-test.apk build/Orbit-unsigned.apk
+      - name: Retrieve the published APK
+        if: inputs.release
+        run: |
+          cd build
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/v1.0.0"
+          curl -fsSL "$base/Orbit-1.0.0-android.apk" -o Orbit-1.0.0-android.apk
+          curl -fsSL "$base/SHA256SUMS.txt" -o SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          mv Orbit-1.0.0-android.apk Orbit-test.apk
+      - name: Verify, install and test Orbit on Android 14
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose build/Orbit-test.apk
+          bash tests/emulator.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: orbit-screenshots
+          path: shots/*.png
